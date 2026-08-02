@@ -12,7 +12,15 @@ export default function LegalPage() {
         <h2>1. Éditeur du site</h2>
         <p>
           Lila & Kaiou<br />
+          Responsable de la publication : Karim Keirouz<br />
           Email : contact@lilaetkaiou.com<br />
+        </p>
+        <p>
+          <em>
+            Vendeur individuel — les informations d’immatriculation
+            (statut légal, adresse, numéro d’enregistrement) seront
+            complétées avant l’ouverture des ventes.
+          </em>
         </p>
       </section>
 
@@ -50,8 +58,8 @@ export default function LegalPage() {
       <section>
         <h2>6. Livraison</h2>
         <p>
-          Les produits sont livrés à l’adresse indiquée lors de la commande.
-          Les délais peuvent varier selon la destination.
+          Les produits sont livrés au Liban uniquement, à l’adresse indiquée
+          lors de la commande.
         </p>
       </section>
 

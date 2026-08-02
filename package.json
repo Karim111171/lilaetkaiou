@@ -10,6 +10,7 @@
     "next": "^14",
     "react": "^18",
     "react-dom": "^18",
+    "resend": "^6.18.1",
     "stripe": "^20.4.1"
   },
   "devDependencies": {

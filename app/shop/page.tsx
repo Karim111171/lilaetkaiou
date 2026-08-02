@@ -112,6 +112,9 @@ export default function Shop() {
             Paiement sécurisé via Stripe. L’adresse de livraison est demandée au
             moment du paiement pour une commande simple et fluide.
           </p>
+          <p>
+            <strong>Livraison au Liban uniquement</strong> pour le moment.
+          </p>
         </div>
 
         <div className="shop-info-block">

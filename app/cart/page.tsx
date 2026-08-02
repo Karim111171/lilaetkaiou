@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 import { useCart } from "../context/CartContext";
 import Header from "../../components/Header";
 
@@ -42,10 +43,16 @@ export default function CartPage() {
       <h1>Panier</h1>
 
       {cart.length === 0 ? (
-        <p>Votre panier est vide.</p>
+        <div className="cart-empty">
+          <p>Votre panier est vide.</p>
+          <Link href="/shop" className="cta-button">
+            Voir la boutique
+          </Link>
+        </div>
       ) : (
         <>
           <p>{totalItems} article(s)</p>
+          <p className="shipping-note">Livraison au Liban uniquement pour le moment.</p>
 
           <div className="cart-grid">
             {cart.map((item) => (
