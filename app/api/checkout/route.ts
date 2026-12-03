@@ -85,6 +85,7 @@ export async function POST(req: Request) {
       mode: "payment",
       payment_method_types: ["card"],
       line_items: lineItems,
+      phone_number_collection: { enabled: true },
       shipping_address_collection: {
         allowed_countries: ["LB"],
       },

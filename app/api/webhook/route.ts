@@ -29,10 +29,15 @@ export async function POST(req: Request) {
     const session = event.data.object as Stripe.Checkout.Session;
 
     try {
+      // Re-fetch so the shape matches the SDK's API version, whatever the
+      // version configured on the webhook endpoint.
+      const fullSession = await stripe.checkout.sessions.retrieve(session.id);
       const lineItems = await stripe.checkout.sessions.listLineItems(session.id);
-      await sendOrderNotification(session, lineItems.data);
+      await sendOrderNotification(fullSession, lineItems.data);
     } catch (error) {
       console.error("Failed to send order notification:", error);
+      // A non-2xx response makes Stripe retry the event later.
+      return NextResponse.json({ error: "Notification failed" }, { status: 500 });
     }
   }
 
@@ -47,8 +52,7 @@ async function sendOrderNotification(
   const to = process.env.ORDER_NOTIFICATION_EMAIL;
 
   if (!apiKey || !to) {
-    console.error("Missing RESEND_API_KEY or ORDER_NOTIFICATION_EMAIL");
-    return;
+    throw new Error("Missing RESEND_API_KEY or ORDER_NOTIFICATION_EMAIL");
   }
 
   const resend = new Resend(apiKey);
@@ -57,21 +61,24 @@ async function sendOrderNotification(
     .map((item) => `- ${item.description} x${item.quantity} — ${((item.amount_total ?? 0) / 100).toFixed(2)} €`)
     .join("\n");
 
-  const shipping = session.customer_details?.address;
+  const shippingDetails = session.collected_information?.shipping_details;
+  const shipping = shippingDetails?.address;
   const shippingText = shipping
-    ? [shipping.line1, shipping.line2, shipping.postal_code, shipping.city, shipping.country]
+    ? [shipping.line1, shipping.line2, shipping.postal_code, shipping.city, shipping.state, shipping.country]
         .filter(Boolean)
         .join(", ")
     : "Non renseignée";
 
-  await resend.emails.send({
-    from: "Lila & Kaiou <onboarding@resend.dev>",
+  const { error } = await resend.emails.send({
+    from: process.env.ORDER_FROM_EMAIL || "Lila & Kaiou <onboarding@resend.dev>",
     to,
     subject: `Nouvelle commande — ${((session.amount_total ?? 0) / 100).toFixed(2)} €`,
     text: [
       `Nouvelle commande payée sur Lila & Kaiou.`,
       ``,
       `Client : ${session.customer_details?.name ?? "?"} (${session.customer_details?.email ?? "?"})`,
+      `Téléphone : ${session.customer_details?.phone ?? "Non renseigné"}`,
+      `Destinataire : ${shippingDetails?.name ?? "?"}`,
       `Adresse de livraison : ${shippingText}`,
       ``,
       `Articles :`,
@@ -81,4 +88,8 @@ async function sendOrderNotification(
       `Session Stripe : ${session.id}`,
     ].join("\n"),
   });
+
+  if (error) {
+    throw new Error(`Resend error: ${error.message}`);
+  }
 }

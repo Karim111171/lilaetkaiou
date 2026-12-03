@@ -30,7 +30,7 @@ export default function StoriesPage() {
             </a>
 
             <a
-              href="/histoires/lila-et-kaiou-histoire-1.pdf"
+              href="/histoires/1 - La communication - Lila & Kaiou.pdf"
               download
               className="cta-button secondary-button"
             >
