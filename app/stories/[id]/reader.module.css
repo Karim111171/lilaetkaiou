@@ -1,0 +1,20 @@
+/* The reader fills exactly one screen: the page takes whatever room is left. */
+.screen { height: 100vh; height: 100dvh; display: flex; flex-direction: column; overflow: hidden; }
+:global(body):has(.screen) :global(.footer) { display: none; }
+.page { flex: 1; min-height: 0; padding: 8px; }
+.picture { display: block; width: 100%; height: 100%; object-fit: contain; }
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 14px;
+  padding: 6px 8px 10px;
+}
+.controls button { padding: 8px 18px; }
+.controls button:disabled { opacity: 0.35; cursor: default; }
+.controls a { color: #dc2d16; }
+
+@media (max-height: 560px) {
+  .screen > :global(.header) { display: none; }
+}
