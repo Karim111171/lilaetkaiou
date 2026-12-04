@@ -6,7 +6,8 @@ import { useEffect, useRef, useState } from "react";
 import Header from "../../../components/Header";
 import Circuit from "./Circuit";
 import Die from "./Die";
-import { CELL_COUNT, FINISH, LAPS, advance } from "./track";
+import { playCar, playDice, playVictory, stopSounds } from "./sounds";
+import { CELL_COUNT, DEFAULT_LAPS, MAX_LAPS, MIN_LAPS, advance } from "./track";
 import styles from "./course.module.css";
 
 const PLAYERS = [
@@ -25,9 +26,14 @@ export default function RacePage() {
   const [starter, setStarter] = useState(0);
   const [dice, setDice] = useState<number[] | null>(null);
   const [moving, setMoving] = useState(false);
+  const [laps, setLaps] = useState(DEFAULT_LAPS);
+  const [soundOn, setSoundOn] = useState(true);
   const [winner, setWinner] = useState<number | null>(null);
   const [message, setMessage] = useState("Kaiou commence !");
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+
+  // Silence when leaving the page.
+  useEffect(() => stopSounds, []);
 
   // Move the current pawn one cell at a time until it reaches its target.
   useEffect(() => {
@@ -41,20 +47,26 @@ export default function RacePage() {
     }
 
     setMoving(false);
-    if (target >= FINISH) {
+    if (target >= CELL_COUNT * laps) {
       setWinner(turn);
+      if (soundOn) playVictory();
       setMessage(`🏆 ${PLAYERS[turn].name} gagne la course !`);
     } else {
       setTurn(1 - turn);
     }
-  }, [moving, positions, target, turn]);
+  }, [moving, positions, target, turn, soundOn, laps]);
 
   const play = () => {
     if (moving || winner !== null) return;
     const roll = [rollDie(), rollDie()];
     const points = roll[0] + roll[1];
-    const next = advance(positions[turn], points);
+    const next = advance(positions[turn], points, CELL_COUNT * laps);
     const cells = next - positions[turn];
+
+    if (soundOn) {
+      playDice();
+      if (points > 7) playCar();
+    }
 
     setDice(roll);
     setTarget(next);
@@ -64,6 +76,7 @@ export default function RacePage() {
 
   const restart = () => {
     clearTimeout(timer.current);
+    stopSounds();
     setPositions([0, 0]);
     setTarget(0);
     // The player who starts has an edge, so it alternates from race to race.
@@ -76,7 +89,15 @@ export default function RacePage() {
     setMessage(`${PLAYERS[first].name} commence !`);
   };
 
-  const lap = (position: number) => Math.min(LAPS, Math.floor(position / CELL_COUNT) + 1);
+  const changeLaps = (step: number) => {
+    // Do not wipe a race under way without asking.
+    const underWay = winner === null && positions.some((p) => p > 0);
+    if (underWay && !window.confirm("Recommencer la course avec ce nombre de tours ?")) return;
+    setLaps(laps + step);
+    if (positions.some((p) => p > 0)) restart();
+  };
+
+  const lap = (position: number) => Math.min(laps, Math.floor(position / CELL_COUNT) + 1);
 
   return (
     <div className={`container ${styles.screen}`}>
@@ -90,6 +111,26 @@ export default function RacePage() {
         <div className={styles.panel}>
           <h1 className={styles.title}>La course de Lila &amp; Kaiou</h1>
 
+          {/* Changing the length of the race starts a new one. */}
+          <div className={styles.laps}>
+            <span>Tours :</span>
+            <button
+              onClick={() => changeLaps(-1)}
+              disabled={moving || laps === MIN_LAPS}
+              aria-label="Un tour de moins"
+            >
+              −
+            </button>
+            <strong aria-live="polite">{laps}</strong>
+            <button
+              onClick={() => changeLaps(1)}
+              disabled={moving || laps === MAX_LAPS}
+              aria-label="Un tour de plus"
+            >
+              +
+            </button>
+          </div>
+
           <div className={styles.players}>
             {PLAYERS.map((player, i) => (
               <div
@@ -99,7 +140,7 @@ export default function RacePage() {
               >
                 <Image src={player.image} alt="" width={36} height={36} className={styles.avatar} />
                 <strong style={{ color: player.color }}>{player.name}</strong>
-                <span>Tour {lap(positions[i])}/{LAPS}</span>
+                <span>Tour {lap(positions[i])}/{laps}</span>
               </div>
             ))}
           </div>
@@ -121,12 +162,22 @@ export default function RacePage() {
               <button onClick={restart} className={styles.roll}>Rejouer</button>
             )}
             <button onClick={restart} className={styles.small} title="Recommencer" aria-label="Recommencer">🔁</button>
+            <button
+              onClick={() => {
+                if (soundOn) stopSounds();
+                setSoundOn(!soundOn);
+              }}
+              className={styles.small}
+              aria-label={soundOn ? "Couper le son" : "Activer le son"}
+            >
+              {soundOn ? "🔊" : "🔇"}
+            </button>
             <Link href="/game" className={styles.small}>Les jeux</Link>
           </div>
 
           <p className={styles.rules}>
             2 dés = vos points. Chaque case coûte son chiffre (au moins 1 case par tour).
-            Premier à {LAPS} tours gagne !
+            Premier à {laps} tour{laps > 1 ? "s" : ""} gagne !
           </p>
         </div>
       </div>

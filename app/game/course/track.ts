@@ -1,8 +1,9 @@
 // Rules and geometry of the race. Pure functions, no React.
 
-export const LAPS = 2;
+export const MIN_LAPS = 1;
+export const MAX_LAPS = 5;
+export const DEFAULT_LAPS = 2;
 export const CELL_COUNT = 40;
-export const FINISH = CELL_COUNT * LAPS;
 export const ROAD = 100;
 export const VIEWBOX = "70 60 1440 1060";
 
@@ -98,10 +99,10 @@ export const CELLS = Array.from({ length: CELL_COUNT }, (_, i) => {
  * Spends the dice points cell by cell. A turn always moves at least one cell,
  * so a player can never stay stuck in front of an expensive cell.
  */
-export function advance(position: number, points: number): number {
+export function advance(position: number, points: number, finish: number): number {
   let next = position;
   let left = points;
-  while (next < FINISH) {
+  while (next < finish) {
     const cost = CELLS[(next + 1) % CELL_COUNT].cost;
     if (cost > left && next > position) break;
     left -= cost;
