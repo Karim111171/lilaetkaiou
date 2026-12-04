@@ -1,4 +1,4 @@
-// Sound files in public/game/sounds/ (taken from the Crazy Racers project).
+// Sound files in public/game/sounds/.
 
 const cache: Record<string, HTMLAudioElement> = {};
 
@@ -19,7 +19,7 @@ export function playCar() {
 
 export function playVictory() {
   stopSounds(); // the engine must not cover the fanfare
-  play("champion");
+  play("winner");
 }
 
 export function stopSounds() {
